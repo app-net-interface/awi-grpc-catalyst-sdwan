@@ -17,20 +17,19 @@
 
 FROM golang:1.22-alpine3.18 AS builder
 
-ARG SSH_PRIVATE_KEY
-
-RUN mkdir -p /root/go/src/github.com/awi-grpc-catalyst-sdwan
-
-WORKDIR /root/go/src/github.com/awi-grpc-catalyst-sdwan
+COPY --from=awi-grpc go.mod go.sum /src/awi-grpc/
+COPY --from=awi-grpc pb /src/awi-grpc/pb
+COPY --from=awi-grpc networking /src/awi-grpc/networking
+WORKDIR /src/controller
 COPY . .
 
-RUN make build
+RUN CGO_ENABLED=0 GOMAXPROCS=2 GOGC=50 go build -mod=readonly -ldflags="-w -s" -o /out/awi-grpc-catalyst-sdwan .
 
 # Second stage: create the runtime image
 FROM alpine:3.18.4
 
 WORKDIR /root
-COPY --from=builder /root/go/src/github.com/awi-grpc-catalyst-sdwan/bin/awi-grpc-catalyst-sdwan .
+COPY --from=builder /out/awi-grpc-catalyst-sdwan .
 
 # As k8s mounting makes it hard to create a file from a config map
 # within the directory with already present files, we create a symlink

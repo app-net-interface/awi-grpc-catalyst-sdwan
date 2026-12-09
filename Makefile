@@ -11,7 +11,6 @@ COMMIT ?= $(shell git rev-parse --verify --short=8 HEAD)
 IMAGE_TAG ?= ${COMMIT}
 IMAGE_REGISTRY ?= 229451923406.dkr.ecr.us-west-2.amazonaws.com
 IMAGE_NAME ?= ${IMAGE_REGISTRY}/awi/awi-grpc-catalyst-sdwan
-SSH_PRIVATE_KEY_LOCATION ?= ~/.ssh/id_rsa
 
 OS ?= $(if $(GOOS),$(GOOS),$(shell go env GOOS))
 ARCH ?= $(if $(GOARCH),$(GOARCH),$(shell go env GOARCH))
@@ -95,8 +94,7 @@ test: test-fmt lint race-unit-test ## Run fmt, linters and unit tests
 
 .PHONY: docker-image
 docker-image: ## Build docker image
-	OS=linux ARCH=amd64 BIN_NAME=${BIN_NAME}_${OS}_${ARCH} $(MAKE) build
-	docker build  --build-arg SSH_PRIVATE_KEY="$(cat ${SSH_PRIVATE_KEY_LOCATION})" -t ${IMAGE_NAME}:${IMAGE_TAG} .
+	docker build --build-context awi-grpc=../awi-grpc -t ${IMAGE_NAME}:${IMAGE_TAG} .
 
 .PHONY: run-container
 run-container: ${IMAGE_NAME}\:${IMAGE_TAG}.image.exists ## run application in container

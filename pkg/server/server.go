@@ -40,6 +40,7 @@ import (
 	connection_controller "awi-grpc-catalyst-sdwan/pkg/connection-controller"
 	"awi-grpc-catalyst-sdwan/pkg/db"
 	"awi-grpc-catalyst-sdwan/pkg/manager"
+	"awi-grpc-catalyst-sdwan/pkg/networkingv2"
 	"awi-grpc-catalyst-sdwan/pkg/translator"
 
 	awiGrpc "github.com/app-net-interface/awi-grpc/pb"
@@ -138,6 +139,13 @@ func Run() {
 	awiGrpc.RegisterAppConnectionControllerServer(grpcServer, s)
 	awiGrpc.RegisterNetworkSLAServiceServer(grpcServer, s)
 	awiGrpc.RegisterSecurityPolicyServiceServer(grpcServer, s)
+	if path := os.Getenv("AWI_V2_CONFIG_FILE"); path != "" {
+		closeInventory, err := networkingv2.Register(ctx, grpcServer, path, ndConnector == connection_controller.AwiConnector, dbClient)
+		if err != nil {
+			logger.Fatalf("failed to register AWI v2: %v", err)
+		}
+		defer closeInventory()
+	}
 	logger.Infof("server listening at %v", lis.Addr())
 	if err := grpcServer.Serve(lis); err != nil {
 		logger.Fatalf("failed to serve: %v", err)

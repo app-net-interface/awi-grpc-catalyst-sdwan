@@ -83,7 +83,7 @@ type client struct {
 	db *bolt.DB
 }
 
-func NewClient() Client {
+func NewClient() *client {
 	return &client{}
 }
 
